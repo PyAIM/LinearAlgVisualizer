@@ -1,0 +1,1 @@
+This is an interactive Linear Algebra playground web app that aims to help students visualize and comprehend Linear Algebra concepts such as: linear combination, linear dependence/independence, span, and basis in the Euclidian vector spaces of R2 and R3. Check it out and keep me posted with feedback and any suggestions for improvements.
