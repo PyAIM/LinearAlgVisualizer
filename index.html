@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linear Algebra Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-theme {
+            background: #1a1a1a;
+            color: #e0e0e0;
+        }
+
+        #app {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            flex-direction: row;
+        }
+
+        @media (max-width: 768px) {
+            #app {
+                flex-direction: column;
+            }
+        }
+
+        #visualization-panel {
+            flex: 1;
+            background: #fff;
+            position: relative;
+            min-height: 300px;
+        }
+
+        body.dark-theme #visualization-panel {
+            background: #2d2d2d;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            background: #f8f9fa;
+        }
+
+        body.dark-theme #canvas-container {
+            background: #1e1e1e;
+        }
+
+        #control-panel {
+            width: 400px;
+            background: white;
+            border-left: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            #control-panel {
+                width: 100%;
+                height: 50vh;
+                border-left: none;
+                border-top: 1px solid #ddd;
+            }
+        }
+
+        body.dark-theme #control-panel {
+            background: #2d2d2d;
+            border-left-color: #444;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #007bff;
+        }
+
+        .header h1 {
+            color: #007bff;
+            font-size: 1.5rem;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section h2 {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: #495057;
+        }
+
+        body.dark-theme .section h2 {
+            color: #e0e0e0;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            background: #e9ecef;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        body.dark-theme .mode-btn {
+            background: #3a3a3a;
+            border-color: #555;
+            color: #b0b0b0;
+        }
+
+        .mode-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+            font-weight: 600;
+        }
+
+        body.dark-theme .mode-btn.active {
+            background: #4dabf7;
+            border-color: #4dabf7;
+            color: white;
+            box-shadow: 0 0 8px rgba(77, 171, 247, 0.5);
+        }
+
+        .vector-control {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        body.dark-theme .vector-control {
+            background: #3a3a3a;
+            border-color: #555;
+        }
+
+        .vector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .vector-title {
+            font-weight: 600;
+            color: #495057;
+        }
+
+        body.dark-theme .vector-title {
+            color: #e0e0e0;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .remove-btn:hover {
+            background: #c82333;
+        }
+
+        .coord-control {
+            display: grid;
+            grid-template-columns: 20px 1fr;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .coord-label {
+            font-weight: 500;
+            color: #6c757d;
+        }
+
+        body.dark-theme .coord-label {
+            color: #a0a0a0;
+        }
+
+        .coord-inputs {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .number-input {
+            width: 60px;
+            padding: 4px 8px;
+            border: 1px solid #ced4da;
+            border-radius: 3px;
+            background: white;
+            color: #333;
+        }
+
+        body.dark-theme .number-input {
+            background: #444;
+            border-color: #666;
+            color: #e0e0e0;
+        }
+
+        .slider {
+            flex: 1;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        @media (max-width: 480px) {
+            .btn {
+                padding: 6px 12px;
+                font-size: 0.8rem;
+            }
+        }
+
+        .btn:hover {
+            background: #0056b3;
+        }
+
+        body.dark-theme .btn:hover {
+            background: #4dabf7;
+        }
+
+        .btn.reset {
+            background: #6c757d;
+        }
+
+        .btn.reset:hover {
+            background: #545b62;
+        }
+
+        .btn.concepts {
+            background: #17a2b8;
+        }
+
+        .btn.concepts:hover {
+            background: #138496;
+        }
+
+        .analysis-panel {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        body.dark-theme .analysis-panel {
+            background: #3a3a3a;
+            border-color: #555;
+        }
+
+        .analysis-result {
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .success {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            color: #155724;
+        }
+
+        body.dark-theme .success {
+            background: #1e3a24;
+            color: #90ee90;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            color: #856404;
+        }
+
+        body.dark-theme .warning {
+            background: #3a3200;
+            color: #ffd700;
+        }
+
+        .danger {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            color: #721c24;
+        }
+
+        body.dark-theme .danger {
+            background: #3a1a1d;
+            color: #ff6b6b;
+        }
+
+        .info {
+            background: #d1ecf1;
+            border-left: 4px solid #17a2b8;
+            color: #0c5460;
+        }
+
+        body.dark-theme .info {
+            background: #1a3a40;
+            color: #87ceeb;
+        }
+
+        .linear-comb-controls {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        body.dark-theme .linear-comb-controls {
+            background: #3a3a3a;
+            border-color: #555;
+        }
+
+        .coeff-control {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .debug-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        body.dark-theme .debug-info {
+            background: rgba(0,0,0,0.8);
+            color: #ccc;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        body.dark-theme .modal-content {
+            background: #2d2d2d;
+            color: #e0e0e0;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            color: #007bff;
+            margin: 0;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .concept-item {
+            margin-bottom: 25px;
+        }
+
+        .concept-item h3 {
+            color: #007bff;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        body.dark-theme .concept-item h3 {
+            color: #4dabf7;
+        }
+
+        .concept-item p {
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .concept-item ul {
+            margin-left: 20px;
+            margin-bottom: 10px;
+        }
+
+        .concept-item li {
+            margin-bottom: 5px;
+            line-height: 1.5;
+        }
+
+        .copyright {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #dee2e6;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        body.dark-theme .copyright {
+            border-top-color: #555;
+            color: #a0a0a0;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="visualization-panel">
+            <div id="canvas-container"></div>
+            <div class="debug-info" id="debug-info">
+                Initializing...
+            </div>
+        </div>
+        
+        <div id="control-panel">
+            <div class="header">
+                <h1>Linear Algebra Visualizer</h1>
+                <button class="theme-toggle" id="theme-toggle">🌙</button>
+            </div>
+
+            <div class="section">
+                <h2>Space Dimension</h2>
+                <div class="mode-selector">
+                    <button class="mode-btn active" id="r2-btn">R² (2D)</button>
+                    <button class="mode-btn" id="r3-btn">R³ (3D)</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Vectors</h2>
+                <div id="vector-controls-container">
+                    <!-- Vector controls will be added here dynamically -->
+                </div>
+                <div class="btn-group">
+                    <button class="btn" id="btn-add-vector">+ Add Vector</button>
+                    <button class="btn reset" id="btn-reset">Reset All</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Operations</h2>
+                <div class="btn-group">
+                    <button class="btn" id="btn-linear-combination">Linear Combination</button>
+                    <button class="btn" id="btn-show-span">Show Span</button>
+                    <button class="btn" id="btn-check-independence">Check Independence</button>
+                    <button class="btn" id="btn-check-basis">Check Basis</button>
+                    <button class="btn" id="btn-analyze-span">Analyze Span</button>
+                    <button class="btn concepts" id="btn-concepts">Concepts</button>
+                </div>
+
+                <div id="linear-comb-controls" class="linear-comb-controls hidden">
+                    <h3>Linear Combination Coefficients</h3>
+                    <div id="coefficient-controls">
+                        <!-- Coefficient controls will be added here dynamically -->
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn" id="btn-apply-combination">Apply Combination</button>
+                        <button class="btn reset" id="btn-clear-combination">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Analysis Results</h2>
+                <div class="analysis-panel">
+                    <div id="analysis-results">
+                        <div class="analysis-result info">
+                            Add vectors and use operations to see analysis results.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="copyright">
+                © 2025 Linear Algebra Visualizer | M. Ben-Azzouz
+            </div>
+        </div>
+    </div>
+
+    <!-- Concepts Modal -->
+    <div id="concepts-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Linear Algebra Concepts</h2>
+                <button class="close-modal" id="close-modal">&times;</button>
+            </div>
+            
+            <div class="concept-item">
+                <h3>Vector Space</h3>
+                <p>A set of vectors that can be added together and multiplied by scalars (numbers) while satisfying certain rules. In this visualizer, we work with R² (2D space) and R³ (3D space).</p>
+            </div>
+            
+            <div class="concept-item">
+                <h3>Linear Combination</h3>
+                <p>An expression constructed from a set of vectors by multiplying each vector by a scalar and adding the results. For vectors V₁, V₂, ..., Vₙ and scalars C₁, C₂, ..., Cₙ:</p>
+                <p><strong>C₁V₁ + C₂V₂ + ... + CₙVₙ</strong></p>
+                <p>This creates a new vector that lies within the span of the original vectors.</p>
+            </div>
+            
+            <div class="concept-item">
+                <h3>Span</h3>
+                <p>The set of all possible linear combinations of a set of vectors. It represents all the vectors that can be "reached" using the given vectors.</p>
+                <ul>
+                    <li>One vector spans a line</li>
+                    <li>Two independent vectors span a plane</li>
+                    <li>Three independent vectors in R³ span the entire 3D space</li>
+                </ul>
+            </div>
+            
+            <div class="concept-item">
+                <h3>Linear Independence</h3>
+                <p>A set of vectors is linearly independent if no vector in the set can be written as a linear combination of the others. In other words, each vector adds a new "direction" that wasn't already covered.</p>
+                <p>If vectors are linearly dependent, at least one vector is redundant and doesn't contribute to expanding the span.</p>
+            </div>
+            
+            <div class="concept-item">
+                <h3>Basis</h3>
+                <p>A set of vectors that is both linearly independent and spans the entire vector space. A basis provides the minimal set of vectors needed to describe every vector in the space.</p>
+                <p>In R², any two independent vectors form a basis. In R³, any three independent vectors form a basis.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+
+    <script>
+        // Debug logging
+        function debugLog(message) {
+            console.log(`[DEBUG] ${message}`);
+            const debugInfo = document.getElementById('debug-info');
+            if (debugInfo) {
+                debugInfo.textContent = message;
+            }
+        }
+
+        // Matrix operations for linear algebra
+        class MatrixOperations {
+            static calculateMatrixRank(matrix) {
+                // Gaussian elimination to find rank
+                const rows = matrix.length;
+                const cols = matrix[0].length;
+                let rank = 0;
+                
+                const mat = matrix.map(row => [...row]);
+                
+                for (let col = 0; col < cols && rank < rows; col++) {
+                    // Find pivot
+                    let pivotRow = -1;
+                    for (let row = rank; row < rows; row++) {
+                        if (Math.abs(mat[row][col]) > 1e-10) {
+                            pivotRow = row;
+                            break;
+                        }
+                    }
+                    
+                    if (pivotRow === -1) continue;
+                    
+                    // Swap rows
+                    [mat[rank], mat[pivotRow]] = [mat[pivotRow], mat[rank]];
+                    
+                    // Eliminate below
+                    for (let row = rank + 1; row < rows; row++) {
+                        const factor = mat[row][col] / mat[rank][col];
+                        for (let c = col; c < cols; c++) {
+                            mat[row][c] -= factor * mat[rank][c];
+                        }
+                    }
+                    
+                    rank++;
+                }
+                
+                return rank;
+            }
+
+            static checkLinearIndependence(vectors) {
+                const matrix = vectors.map(v => [v.x, v.y, v.z]);
+                const rank = this.calculateMatrixRank(matrix);
+                return rank === vectors.length;
+            }
+
+            static getSpanDimension(vectors) {
+                const matrix = vectors.map(v => [v.x, v.y, v.z]);
+                return this.calculateMatrixRank(matrix);
+            }
+        }
+
+        // Main application class
+        class LinearAlgebraVisualizer {
+            constructor() {
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.controls = null;
+                this.vectors = [];
+                this.spanVisualization = null;
+                this.combinationVector = null;
+                this.currentMode = 'r2';
+                this.isDarkTheme = false;
+                
+                this.VECTOR_COLORS = [
+                    0xff4444,  // Red
+                    0x4444ff,  // Blue
+                    0x44aa44,  // Green
+                    0xaa44aa,  // Purple
+                ];
+
+                this.init();
+            }
+
+            init() {
+                debugLog('Starting initialization...');
+                
+                try {
+                    // Initialize Three.js first
+                    this.initThreeJS();
+                    
+                    // Set up initial vectors
+                    this.createInitialVectors();
+                    
+                    // Set up UI
+                    this.setupUI();
+                    
+                    // Start animation loop
+                    this.animate();
+                    
+                    debugLog('Application initialized successfully');
+                    this.updateAnalysis('Ready!', 'Add vectors and explore linear algebra concepts.', 'info');
+                    
+                } catch (error) {
+                    debugLog(`Initialization error: ${error.message}`);
+                    console.error(error);
+                }
+            }
+
+            initThreeJS() {
+                debugLog('Initializing Three.js...');
+                
+                // Create scene
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0xf8f9fa);
+                
+                // Create camera based on mode
+                this.setupCamera();
+                
+                // Create renderer
+                const container = document.getElementById('canvas-container');
+                if (!container) {
+                    throw new Error('Canvas container not found');
+                }
+                
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(container.clientWidth, container.clientHeight);
+                container.appendChild(this.renderer.domElement);
+                
+                // Setup controls - ensure they work in both modes
+                this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+                this.controls.enableDamping = true;
+                this.controls.dampingFactor = 0.05;
+                this.updateControlsForMode();
+                
+                // Add lighting
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+                this.scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(1, 1, 1);
+                this.scene.add(directionalLight);
+                
+                // Create coordinate system
+                this.createCoordinateSystem();
+                
+                debugLog('Three.js initialized successfully');
+            }
+
+            setupCamera() {
+                const container = document.getElementById('canvas-container');
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+                
+                if (this.currentMode === 'r2') {
+                    // Orthographic camera for 2D
+                    const aspect = width / height;
+                    const viewSize = 8;
+                    this.camera = new THREE.OrthographicCamera(
+                        -viewSize * aspect, viewSize * aspect,
+                        viewSize, -viewSize,
+                        0.1, 1000
+                    );
+                    this.camera.position.set(0, 0, 10);
+                } else {
+                    // Perspective camera for 3D
+                    this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+                    this.camera.position.set(5, 5, 5);
+                }
+                
+                this.camera.lookAt(0, 0, 0);
+                debugLog(`Camera setup for ${this.currentMode.toUpperCase()} mode`);
+            }
+
+            createCoordinateSystem() {
+                // Clear existing coordinate system
+                const existingGrid = this.scene.getObjectByName('gridHelper');
+                const existingAxes = this.scene.getObjectByName('axesHelper');
+                if (existingGrid) this.scene.remove(existingGrid);
+                if (existingAxes) this.scene.remove(existingAxes);
+                
+                // Grid
+                const gridSize = this.currentMode === 'r2' ? 15 : 8;
+                const gridHelper = new THREE.GridHelper(gridSize, gridSize, 0x888888, 0x444444);
+                gridHelper.name = 'gridHelper';
+                this.scene.add(gridHelper);
+                
+                // Axes
+                const axesSize = this.currentMode === 'r2' ? 6 : 4;
+                const axesHelper = new THREE.AxesHelper(axesSize);
+                axesHelper.name = 'axesHelper';
+                this.scene.add(axesHelper);
+
+                // Create axis labels
+                this.createAxisLabels(axesSize);
+                
+                debugLog('Coordinate system created');
+            }
+
+            createAxisLabels(axesSize) {
+                // Create a group for axis labels
+                const labelGroup = new THREE.Group();
+                labelGroup.name = 'axisLabels';
+                
+                // Create a simple canvas-based texture for labels
+                const createLabelTexture = (text, color = 'black') => {
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = 64;
+                    canvas.height = 64;
+                    
+                    context.fillStyle = 'rgba(0,0,0,0)';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    context.font = '24px Arial';
+                    context.fillStyle = color;
+                    context.textAlign = 'center';
+                    context.textBaseline = 'middle';
+                    context.fillText(text, canvas.width/2, canvas.height/2);
+                    
+                    return new THREE.CanvasTexture(canvas);
+                };
+                
+                // Create materials for labels
+                const xMaterial = new THREE.SpriteMaterial({ 
+                    map: createLabelTexture('X', this.isDarkTheme ? 'white' : 'black') 
+                });
+                const yMaterial = new THREE.SpriteMaterial({ 
+                    map: createLabelTexture('Y', this.isDarkTheme ? 'white' : 'black') 
+                });
+                const zMaterial = new THREE.SpriteMaterial({ 
+                    map: createLabelTexture('Z', this.isDarkTheme ? 'white' : 'black') 
+                });
+                
+                // Create sprites for labels
+                const xLabel = new THREE.Sprite(xMaterial);
+                const yLabel = new THREE.Sprite(yMaterial);
+                const zLabel = new THREE.Sprite(zMaterial);
+                
+                // Position labels
+                const offset = axesSize + 0.5;
+                xLabel.position.set(offset, 0, 0);
+                yLabel.position.set(0, offset, 0);
+                zLabel.position.set(0, 0, offset);
+                
+                // Scale labels
+                xLabel.scale.set(1, 1, 1);
+                yLabel.scale.set(1, 1, 1);
+                zLabel.scale.set(1, 1, 1);
+                
+                // Add labels to group
+                labelGroup.add(xLabel);
+                labelGroup.add(yLabel);
+                
+                // Only add Z label in R3 mode
+                if (this.currentMode === 'r3') {
+                    labelGroup.add(zLabel);
+                }
+                
+                this.scene.add(labelGroup);
+            }
+
+            createInitialVectors() {
+                this.clearVectors();
+                
+                // Create one initial vector
+                const initialVector = this.currentMode === 'r2' 
+                    ? { x: 2, y: 1, z: 0 }
+                    : { x: 2, y: 1, z: 1 };
+                    
+                this.createVector(initialVector.x, initialVector.y, initialVector.z, 0xff4444, 'V1');
+                this.updateVectorControls();
+                
+                debugLog('Initial vectors created');
+            }
+
+            createVector(x, y, z, color, label) {
+                // In R2 mode, force z=0
+                if (this.currentMode === 'r2') {
+                    z = 0;
+                }
+                
+                const direction = new THREE.Vector3(x, y, z);
+                const length = direction.length();
+                
+                if (length === 0) {
+                    debugLog('Warning: Zero-length vector created');
+                }
+                
+                const arrowHelper = new THREE.ArrowHelper(
+                    direction.normalize(),
+                    new THREE.Vector3(0, 0, 0),
+                    length,
+                    color,
+                    0.3,  // head length
+                    0.1   // head width
+                );
+                
+                const vectorData = {
+                    arrow: arrowHelper,
+                    components: { x, y, z },
+                    color: color,
+                    label: label
+                };
+                
+                this.vectors.push(vectorData);
+                this.scene.add(arrowHelper);
+                
+                debugLog(`Vector created: ${label} (${x}, ${y}, ${z})`);
+                return vectorData;
+            }
+
+            updateVectorComponent(index, axis, value) {
+                const vector = this.vectors[index];
+                vector.components[axis] = parseFloat(value);
+                
+                // Remove old arrow
+                this.scene.remove(vector.arrow);
+                
+                // Create new arrow
+                const { x, y, z } = vector.components;
+                const direction = new THREE.Vector3(x, y, z);
+                const length = direction.length();
+                
+                vector.arrow = new THREE.ArrowHelper(
+                    direction.normalize(),
+                    new THREE.Vector3(0, 0, 0),
+                    length,
+                    vector.color,
+                    0.3,
+                    0.1
+                );
+                
+                this.scene.add(vector.arrow);
+                this.clearVisualizations();
+                
+                debugLog(`Vector ${vector.label} updated: (${x}, ${y}, ${z})`);
+            }
+
+            addVector() {
+                const maxVectors = this.currentMode === 'r2' ? 3 : 4;
+                
+                if (this.vectors.length >= maxVectors) {
+                    alert(`Maximum ${maxVectors} vectors allowed in ${this.currentMode.toUpperCase()} mode`);
+                    return;
+                }
+                
+                // Create random vector
+                const x = (Math.random() * 3 - 1.5).toFixed(1);
+                const y = (Math.random() * 3 - 1.5).toFixed(1);
+                const z = this.currentMode === 'r2' ? 0 : (Math.random() * 3 - 1.5).toFixed(1);
+                
+                const colorIndex = (this.vectors.length) % this.VECTOR_COLORS.length;
+                const newVector = this.createVector(
+                    parseFloat(x),
+                    parseFloat(y),
+                    parseFloat(z),
+                    this.VECTOR_COLORS[colorIndex],
+                    `V${this.vectors.length+1}`
+                );
+                
+                this.updateVectorControls();
+                this.updateAnalysis('Vector Added', 
+                    `Added ${newVector.label} = (${x}, ${y}${this.currentMode === 'r3' ? `, ${z}` : ''})`, 'info');
+            }
+
+            removeVector(index) {
+                if (this.vectors.length <= 1) {
+                    alert('You need at least one vector');
+                    return;
+                }
+                
+                if (index < 0) return; // Don't remove first vector
+                
+                this.scene.remove(this.vectors[index].arrow);
+                this.vectors.splice(index, 1);
+                
+                // Update labels to be V1, V2, V3, etc.
+                this.vectors.forEach((vec, idx) => {
+                    vec.label = `V${idx + 1}`;
+                });
+                
+                this.updateVectorControls();
+                this.clearVisualizations();
+                
+                debugLog(`Vector at index ${index} removed`);
+            }
+
+            resetAll() {
+                this.clearVectors();
+                this.createInitialVectors();
+                this.clearVisualizations();
+                this.updateAnalysis('Reset Complete', 'Back to initial configuration', 'info');
+            }
+
+            clearVectors() {
+                this.vectors.forEach(vector => {
+                    this.scene.remove(vector.arrow);
+                });
+                this.vectors = [];
+            }
+
+            clearVisualizations() {
+                if (this.spanVisualization) {
+                    this.scene.remove(this.spanVisualization);
+                    this.spanVisualization = null;
+                }
+                
+                if (this.combinationVector) {
+                    this.scene.remove(this.combinationVector.arrow);
+                    this.combinationVector = null;
+                }
+            }
+
+            // UI Methods
+            updateVectorControls() {
+                const container = document.getElementById('vector-controls-container');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                this.vectors.forEach((vector, index) => {
+                    const controlDiv = document.createElement('div');
+                    controlDiv.className = 'vector-control';
+                    controlDiv.innerHTML = `
+                        <div class="vector-header">
+                            <span class="vector-title">${vector.label}</span>
+                            ${index >= 0 ? `<button class="remove-btn" data-index="${index}">Remove</button>` : ''}
+                        </div>
+                        <div class="coord-control">
+                            <span class="coord-label">X:</span>
+                            <div class="coord-inputs">
+                                <input type="number" class="number-input" data-index="${index}" data-axis="x" 
+                                       value="${vector.components.x}" step="0.1">
+                                <input type="range" class="slider" data-index="${index}" data-axis="x" 
+                                       min="-5" max="5" step="0.1" value="${vector.components.x}">
+                            </div>
+                        </div>
+                        <div class="coord-control">
+                            <span class="coord-label">Y:</span>
+                            <div class="coord-inputs">
+                                <input type="number" class="number-input" data-index="${index}" data-axis="y" 
+                                       value="${vector.components.y}" step="0.1">
+                                <input type="range" class="slider" data-index="${index}" data-axis="y" 
+                                       min="-5" max="5" step="0.1" value="${vector.components.y}">
+                            </div>
+                        </div>
+                        ${this.currentMode === 'r3' ? `
+                        <div class="coord-control">
+                            <span class="coord-label">Z:</span>
+                            <div class="coord-inputs">
+                                <input type="number" class="number-input" data-index="${index}" data-axis="z" 
+                                       value="${vector.components.z}" step="0.1">
+                                <input type="range" class="slider" data-index="${index}" data-axis="z" 
+                                       min="-5" max="5" step="0.1" value="${vector.components.z}">
+                            </div>
+                        </div>
+                        ` : ''}
+                    `;
+                    container.appendChild(controlDiv);
+                });
+                
+                this.updateCoefficientControls();
+            }
+
+            updateCoefficientControls() {
+                const container = document.getElementById('coefficient-controls');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                this.vectors.forEach((vector, index) => {
+                    const coeffDiv = document.createElement('div');
+                    coeffDiv.className = 'coeff-control';
+                    coeffDiv.innerHTML = `
+                        <span>${vector.label}:</span>
+                        <div class="coord-inputs">
+                            <input type="number" class="number-input" data-vector="${index}" 
+                                   value="1" step="0.1" min="-3" max="3">
+                            <input type="range" class="slider" data-vector="${index}" 
+                                   value="1" step="0.1" min="-3" max="3">
+                        </div>
+                    `;
+                    container.appendChild(coeffDiv);
+                });
+            }
+
+            updateAnalysis(title, description, type = 'info') {
+                const container = document.getElementById('analysis-results');
+                if (!container) return;
+                
+                container.innerHTML = `
+                    <div class="analysis-result ${type}">
+                        <strong>${title}</strong><br>
+                        ${description}
+                    </div>
+                `;
+            }
+
+            // Operations
+            showLinearCombination() {
+                document.getElementById('linear-comb-controls').classList.remove('hidden');
+                this.updateCoefficientControls();
+                this.updateAnalysis('Linear Combination', 
+                    'Adjust coefficients to create a linear combination of all vectors', 'info');
+            }
+
+            applyLinearCombination() {
+                // Clear previous combination
+                if (this.combinationVector) {
+                    this.scene.remove(this.combinationVector.arrow);
+                }
+                
+                // Get coefficients
+                const coefficients = [];
+                const inputs = document.querySelectorAll('#coefficient-controls input[type="number"]');
+                inputs.forEach(input => {
+                    coefficients.push(parseFloat(input.value) || 0);
+                });
+                
+                // Calculate combination
+                const result = new THREE.Vector3(0, 0, 0);
+                this.vectors.forEach((vector, index) => {
+                    const vec = new THREE.Vector3(
+                        vector.components.x,
+                        vector.components.y,
+                        vector.components.z
+                    );
+                    vec.multiplyScalar(coefficients[index]);
+                    result.add(vec);
+                });
+                
+                // Create visualization
+                this.combinationVector = this.createVector(
+                    result.x, result.y, result.z,
+                    0xff8c00, // Dark orange
+                    'Combination'
+                );
+                
+                // Show formula
+                const formula = this.vectors.map((vec, idx) => {
+                    const coeff = coefficients[idx].toFixed(1);
+                    return `${coeff} × ${vec.label}`;
+                }).join(' + ');
+                
+                this.updateAnalysis('Linear Combination Result', 
+                    `${formula} = (${result.x.toFixed(2)}, ${result.y.toFixed(2)}${this.currentMode === 'r3' ? `, ${result.z.toFixed(2)}` : ''})`, 'info');
+            }
+
+            clearCombination() {
+                if (this.combinationVector) {
+                    this.scene.remove(this.combinationVector.arrow);
+                    this.combinationVector = null;
+                }
+                document.getElementById('linear-comb-controls').classList.add('hidden');
+            }
+
+            showSpan() {
+                this.clearVisualizations();
+                
+                if (this.vectors.length === 0) {
+                    this.updateAnalysis('No Vectors', 'Add vectors to visualize their span', 'warning');
+                    return;
+                }
+                
+                const threeVectors = this.vectors.map(v => 
+                    new THREE.Vector3(v.components.x, v.components.y, v.components.z)
+                );
+                
+                const spanDimension = MatrixOperations.getSpanDimension(threeVectors);
+                
+                if (spanDimension === 1) {
+                    // Show line span
+                    this.visualizeLineSpan(threeVectors[0]);
+                    this.updateAnalysis('Span Visualization', 'Showing 1D span (line)', 'info');
+                } else if (spanDimension === 2) {
+                    // Show plane span
+                    this.visualizePlaneSpan(threeVectors);
+                    this.updateAnalysis('Span Visualization', 'Showing 2D span (plane)', 'info');
+                } else if (spanDimension === 3 && this.currentMode === 'r3') {
+                    // Show cube for full R3 span
+                    this.visualizeCubeSpan();
+                    this.updateAnalysis('Span Visualization', 'Showing 3D span (entire space)', 'info');
+                } else {
+                    this.updateAnalysis('Span', `Span dimension: ${spanDimension}`, 'info');
+                }
+            }
+
+            visualizeLineSpan(directionVector) {
+                const lineGeometry = new THREE.BufferGeometry();
+                const lineMaterial = new THREE.LineBasicMaterial({ color: 0xffff00 });
+                const points = [];
+                
+                // Create line points along the vector direction
+                for (let t = -10; t <= 10; t += 0.5) {
+                    const point = directionVector.clone().multiplyScalar(t);
+                    points.push(point.x, point.y, point.z);
+                }
+                
+                lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+                this.spanVisualization = new THREE.Line(lineGeometry, lineMaterial);
+                this.scene.add(this.spanVisualization);
+            }
+
+            visualizePlaneSpan(vectors) {
+                // Find two independent vectors for the plane
+                let v1 = vectors[0];
+                let v2 = vectors[1];
+                
+                // If we have more vectors, find two that are linearly independent
+                if (vectors.length > 2) {
+                    for (let i = 0; i < vectors.length; i++) {
+                        for (let j = i + 1; j < vectors.length; j++) {
+                            const cross = new THREE.Vector3();
+                            cross.crossVectors(vectors[i], vectors[j]);
+                            if (cross.length() > 0.001) {
+                                v1 = vectors[i];
+                                v2 = vectors[j];
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                const planeGeometry = new THREE.PlaneGeometry(8, 8);
+                const planeMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffff00,
+                    side: THREE.DoubleSide,
+                    opacity: 0.3,
+                    transparent: true
+                });
+                
+                this.spanVisualization = new THREE.Mesh(planeGeometry, planeMaterial);
+                
+                // Orient plane to match the span of v1 and v2
+                const normal = new THREE.Vector3();
+                normal.crossVectors(v1, v2).normalize();
+                this.spanVisualization.lookAt(normal);
+                
+                this.scene.add(this.spanVisualization);
+            }
+
+            visualizeCubeSpan() {
+                // Create a wireframe cube to represent the entire space
+                const cubeGeometry = new THREE.BoxGeometry(10, 10, 10);
+                const cubeMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffff00,
+                    wireframe: true,
+                    opacity: 0.5,
+                    transparent: true
+                });
+                
+                this.spanVisualization = new THREE.Mesh(cubeGeometry, cubeMaterial);
+                this.scene.add(this.spanVisualization);
+            }
+
+            checkIndependence() {
+                if (this.vectors.length === 0) {
+                    this.updateAnalysis('No Vectors', 'Add vectors to check independence', 'warning');
+                    return;
+                }
+                
+                const threeVectors = this.vectors.map(v => 
+                    new THREE.Vector3(v.components.x, v.components.y, v.components.z)
+                );
+                
+                const isIndependent = MatrixOperations.checkLinearIndependence(threeVectors);
+                
+                if (isIndependent) {
+                    this.updateAnalysis('Linear Independence', 
+                        '✓ Vectors are LINEARLY INDEPENDENT', 'success');
+                } else {
+                    this.updateAnalysis('Linear Independence', 
+                        '✗ Vectors are LINEARLY DEPENDENT', 'danger');
+                }
+            }
+
+            checkBasis() {
+                if (this.vectors.length === 0) {
+                    this.updateAnalysis('No Vectors', 'Add vectors to check basis', 'warning');
+                    return;
+                }
+                
+                const dimension = this.currentMode === 'r2' ? 2 : 3;
+                const threeVectors = this.vectors.map(v => 
+                    new THREE.Vector3(v.components.x, v.components.y, v.components.z)
+                );
+                
+                const isIndependent = MatrixOperations.checkLinearIndependence(threeVectors);
+                const spansSpace = MatrixOperations.getSpanDimension(threeVectors) === dimension;
+                
+                if (isIndependent && spansSpace) {
+                    this.updateAnalysis('Basis Check', 
+                        '✓ These vectors form a BASIS!', 'success');
+                } else {
+                    let message = 'These vectors do not form a complete basis.';
+                    if (!isIndependent) message += ' They are linearly dependent.';
+                    if (!spansSpace) message += ` They only span ${MatrixOperations.getSpanDimension(threeVectors)} dimensions.`;
+                    this.updateAnalysis('Basis Check', message, 'warning');
+                }
+            }
+
+            analyzeSpan() {
+                if (this.vectors.length === 0) {
+                    this.updateAnalysis('No Vectors', 'Add vectors to analyze span', 'warning');
+                    return;
+                }
+                
+                const dimension = this.currentMode === 'r2' ? 2 : 3;
+                const threeVectors = this.vectors.map(v => 
+                    new THREE.Vector3(v.components.x, v.components.y, v.components.z)
+                );
+                
+                const spanDimension = MatrixOperations.getSpanDimension(threeVectors);
+                const isIndependent = MatrixOperations.checkLinearIndependence(threeVectors);
+                const spansSpace = spanDimension === dimension;
+                
+                let analysis = '';
+                
+                if (spansSpace) {
+                    analysis += `<div class="analysis-result success">SPAN: Covers entire ${this.currentMode.toUpperCase()} space</div>`;
+                } else {
+                    analysis += `<div class="analysis-result warning">SPAN: Only covers ${spanDimension} dimension(s) of ${dimension}</div>`;
+                }
+                
+                if (isIndependent) {
+                    analysis += `<div class="analysis-result success">INDEPENDENCE: ✓ Linearly Independent</div>`;
+                } else {
+                    analysis += `<div class="analysis-result danger">INDEPENDENCE: ✗ Linearly Dependent</div>`;
+                }
+                
+                analysis += `<div class="analysis-result info">VECTORS: ${this.vectors.length} | SPAN DIMENSION: ${spanDimension}</div>`;
+                
+                document.getElementById('analysis-results').innerHTML = analysis;
+                this.showSpan();
+            }
+
+            // Mode switching
+            switchMode(mode) {
+                if (mode === this.currentMode) return;
+                
+                this.currentMode = mode;
+                
+                // Update UI
+                document.getElementById('r2-btn').classList.toggle('active', mode === 'r2');
+                document.getElementById('r3-btn').classList.toggle('active', mode === 'r3');
+                
+                // Reinitialize Three.js with new mode
+                this.setupCamera();
+                this.updateControlsForMode();
+                this.createCoordinateSystem();
+                this.resetAll();
+                
+                this.updateAnalysis(`Switched to ${mode.toUpperCase()}`, 
+                    `Now working in ${mode.toUpperCase()} space`, 'info');
+            }
+
+            updateControlsForMode() {
+                if (this.controls) {
+                    // Reset all restrictions first
+                    this.controls.minPolarAngle = 0;
+                    this.controls.maxPolarAngle = Math.PI;
+                    this.controls.minAzimuthAngle = -Infinity;
+                    this.controls.maxAzimuthAngle = Infinity;
+                    
+                    if (this.currentMode === 'r2') {
+                        // For R2, restrict to top-down view
+                        this.controls.minPolarAngle = Math.PI / 2 - 0.1;
+                        this.controls.maxPolarAngle = Math.PI / 2 + 0.1;
+                    }
+                    // For R3, no restrictions - full 3D rotation
+                    
+                    this.controls.update();
+                }
+            }
+
+            toggleTheme() {
+                this.isDarkTheme = !this.isDarkTheme;
+                document.body.classList.toggle('dark-theme', this.isDarkTheme);
+                
+                // Update Three.js scene background
+                if (this.scene) {
+                    this.scene.background = new THREE.Color(this.isDarkTheme ? 0x1e1e1e : 0xf8f9fa);
+                }
+                
+                const themeBtn = document.getElementById('theme-toggle');
+                themeBtn.textContent = this.isDarkTheme ? '☀️' : '🌙';
+                
+                this.updateAnalysis('Theme Changed', 
+                    `Switched to ${this.isDarkTheme ? 'dark' : 'light'} theme`, 'info');
+            }
+
+            showConceptsModal() {
+                document.getElementById('concepts-modal').style.display = 'flex';
+            }
+
+            hideConceptsModal() {
+                document.getElementById('concepts-modal').style.display = 'none';
+            }
+
+            // Event handling
+            setupUI() {
+                debugLog('Setting up UI event listeners...');
+                
+                // Mode switching
+                document.getElementById('r2-btn').addEventListener('click', () => this.switchMode('r2'));
+                document.getElementById('r3-btn').addEventListener('click', () => this.switchMode('r3'));
+                
+                // Theme toggle
+                document.getElementById('theme-toggle').addEventListener('click', () => this.toggleTheme());
+                
+                // Concepts modal
+                document.getElementById('btn-concepts').addEventListener('click', () => this.showConceptsModal());
+                document.getElementById('close-modal').addEventListener('click', () => this.hideConceptsModal());
+                document.getElementById('concepts-modal').addEventListener('click', (e) => {
+                    if (e.target === document.getElementById('concepts-modal')) {
+                        this.hideConceptsModal();
+                    }
+                });
+                
+                // Vector controls
+                document.getElementById('vector-controls-container').addEventListener('input', (e) => {
+                    if (e.target.matches('input[type="number"], input[type="range"]')) {
+                        const index = parseInt(e.target.dataset.index);
+                        const axis = e.target.dataset.axis;
+                        const value = e.target.value;
+                        
+                        // Sync inputs
+                        if (e.target.type === 'number') {
+                            const slider = document.querySelector(`input[type="range"][data-index="${index}"][data-axis="${axis}"]`);
+                            if (slider) slider.value = value;
+                        } else {
+                            const numberInput = document.querySelector(`input[type="number"][data-index="${index}"][data-axis="${axis}"]`);
+                            if (numberInput) numberInput.value = value;
+                        }
+                        
+                        this.updateVectorComponent(index, axis, value);
+                    }
+                });
+                
+                // Remove buttons
+                document.getElementById('vector-controls-container').addEventListener('click', (e) => {
+                    if (e.target.classList.contains('remove-btn')) {
+                        const index = parseInt(e.target.dataset.index);
+                        this.removeVector(index);
+                    }
+                });
+                
+                // Coefficient controls
+                document.getElementById('coefficient-controls').addEventListener('input', (e) => {
+                    if (e.target.matches('input[type="number"], input[type="range"]')) {
+                        const vectorIndex = parseInt(e.target.dataset.vector);
+                        const value = e.target.value;
+                        
+                        // Sync inputs
+                        if (e.target.type === 'number') {
+                            const slider = document.querySelector(`#coefficient-controls input[type="range"][data-vector="${vectorIndex}"]`);
+                            if (slider) slider.value = value;
+                        } else {
+                            const numberInput = document.querySelector(`#coefficient-controls input[type="number"][data-vector="${vectorIndex}"]`);
+                            if (numberInput) numberInput.value = value;
+                        }
+                    }
+                });
+                
+                // Operation buttons
+                document.getElementById('btn-add-vector').addEventListener('click', () => this.addVector());
+                document.getElementById('btn-reset').addEventListener('click', () => this.resetAll());
+                document.getElementById('btn-linear-combination').addEventListener('click', () => this.showLinearCombination());
+                document.getElementById('btn-show-span').addEventListener('click', () => this.showSpan());
+                document.getElementById('btn-check-independence').addEventListener('click', () => this.checkIndependence());
+                document.getElementById('btn-check-basis').addEventListener('click', () => this.checkBasis());
+                document.getElementById('btn-analyze-span').addEventListener('click', () => this.analyzeSpan());
+                document.getElementById('btn-apply-combination').addEventListener('click', () => this.applyLinearCombination());
+                document.getElementById('btn-clear-combination').addEventListener('click', () => this.clearCombination());
+                
+                // Window resize
+                window.addEventListener('resize', () => this.onWindowResize());
+                
+                debugLog('UI event listeners setup complete');
+            }
+
+            onWindowResize() {
+                if (this.camera && this.renderer) {
+                    const container = document.getElementById('canvas-container');
+                    this.camera.aspect = container.clientWidth / container.clientHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(container.clientWidth, container.clientHeight);
+                }
+            }
+
+            // Animation loop
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                if (this.controls) {
+                    this.controls.update();
+                }
+                if (this.renderer && this.scene && this.camera) {
+                    this.renderer.render(this.scene, this.camera);
+                }
+            }
+        }
+
+        // Initialize the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            debugLog('DOM loaded, starting application...');
+            window.app = new LinearAlgebraVisualizer();
+        });
+    </script>
+</body>
+</html>
